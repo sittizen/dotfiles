@@ -10,6 +10,8 @@ exec --no-startup-id feh --bg-scale ~/Documents/bg.png
 exec --no-startup-id xset s off
 exec --no-startup-id nm-applet
 exec --no-startup-id picom --config  ~/.config/i3/picom.conf -b
+exec --no-startup-id ~/workspace/chibi/start.sh
+exec --no-startup-id ~/workspace/dotfiles/scripts/wacom-invert --scale 40
 
 # Use pactl to adjust volume in PulseAudio.
 set $refresh_i3status killall -SIGUSR1 i3status
