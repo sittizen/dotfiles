@@ -170,6 +170,7 @@ alias lit="/mnt/media/data/home/sc/node_modules/.bin/lit"
 alias zt="zathura"
 alias ce="clear"
 alias us="./run.sh --action shell"
+alias wcr="find . -type f -not -path '*/.*' -print0 | xargs -0 wc -l"
 
 # functions
 v() { # retrieves vault token
@@ -252,6 +253,5 @@ eval "$(mise activate zsh)"
 eval "$(fzf --zsh)"
 eval "$(zoxide init zsh)"
 [ -f ~/.herdr_completion ] && source ~/.herdr_completion 2>/dev/null
-
 
 export PATH="/home/simone.cittadini@gruppomol.lcl/.local/bin:$PATH"
