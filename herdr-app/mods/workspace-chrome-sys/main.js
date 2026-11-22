@@ -89,9 +89,11 @@ export default class WorkspaceChrome extends View {
   }
 
   meter(t) {
+    const cpuHigh = this.cpu != null && this.cpu > 80;
+    const ramHigh = this.ram != null && this.ram > 80;
     return h_flex().id("sys-meter").flex_none().gap(5).items_center().text_size(11).text_color(t.dim)
-      .child("CPU").child(div().text_color(t.muted).child(this.cpu == null ? "–" : `${this.cpu}%`))
-      .child("RAM").child(div().text_color(t.muted).child(this.ram == null ? "–" : `${this.ram}%`));
+      .child("CPU").child(div().text_color(cpuHigh ? t.blocked : t.muted).font_weight(cpuHigh ? 600 : 400).child(this.cpu == null ? "–" : `${this.cpu}%`))
+      .child("RAM").child(div().text_color(ramHigh ? t.blocked : t.muted).font_weight(ramHigh ? 600 : 400).child(this.ram == null ? "–" : `${this.ram}%`));
   }
 
   button(id, label, action) {
