@@ -8,6 +8,28 @@
     "openTelemetry": false
   },
   "provider": {
+    "openrouter": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1017": {
+          "options": {
+            "provider": {
+              "order": [
+                "deepseek"
+              ]
+            }
+          }
+        },
+        "~deepseek/deepseek-flash-latest": {
+          "options": {
+            "provider": {
+              "order": [
+                "deepseek"
+              ]
+            }
+          }
+        }
+      }
+    },
     "leollama": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "LeOllama",
@@ -39,7 +61,7 @@
         "-y",
         "@playwright/mcp"
       ],
-      "enabled": true
+      "enabled": false
     },
     "context7": {
       "type": "remote",
@@ -48,6 +70,20 @@
         "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}"
       },
       "enabled": true
+    },
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": [
+          "/home/simone.cittadini@gruppomol.lcl/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/home/simone.cittadini@gruppomol.lcl",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      }
     }
   },
   "lsp": true,

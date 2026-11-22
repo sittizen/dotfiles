@@ -45,12 +45,11 @@ Helper: `scripts/pytc.sh` inside this skill directory
 
 ## Supported actions routing
 
-| Action | Route | Notes |
-| --- | --- | --- |
-| `shell` | Owned Herdr pane in project root | `./run.sh --action shell`; full READY/HOST_RETURN lifecycle (below) |
-| `run` | Plain shell (no pane) | `./run.sh --action run "<command>"` ; use when a fast single check is needed. |
-| `publish` | Pane (host phase) | `./run.sh --action publish` needs unique DONE plus per-image publication evidence |
-| `devstack` | Pane | `./run.sh --action devstack` attached Compose; readiness = service health, not log substrings; retain pane, implies the need of a running stack for successive tests |
+| Action | Route | Use when |Notes |
+| --- | --- | --- | --- |
+| `shell` | Owned Herdr pane in project root | Static checks, unit tests. |`./run.sh --action shell`; full READY/HOST_RETURN lifecycle (below) |
+| `run` | Plain shell (no pane) | `./run.sh --action run "<command>"` [-T <opencode>,<debugger> ports] | A fast single check is needed. |
+| `devstack` | Plain shell (no pane) | A complete stack for functional / integration testing | `./run.sh --action devstack -E [environment] -N [tenancy]` ups in background by default; `-D` downs; readiness = service health. If environment and tenancy are not specified in the prompt always ask the user. |
 
 ## Preflight
 
@@ -74,6 +73,7 @@ the working directory for project actions.
 After `pane-new`, run `pytc.sh env-check <session>` and have
 the user establish missing credentials in the owned pane
 through normal host setup before launching.
+
 
 ## Session lifecycle
 
@@ -173,16 +173,3 @@ removed the container.
   its ID, project, and state; no finite-workflow cleanup.
 - Cancellation/unknown state: recovery rules first (above), then cleanup.
 
-## Development Stacks
-
-When in need of a local stack for development / testing always start with
-the "devstack" action, if environment and tenancy are not specified in the
-prompt ask the user.
-
-```sh
-./run.sh --action devstack -E [ask] -N [ask]
-```
-Once the stack is up:
-
-- Start the project application by connecting to the running container through
-  a new pane, then running "bash entrypoint.sh"; you can read logs from there.

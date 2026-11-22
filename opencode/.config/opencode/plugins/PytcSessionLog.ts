@@ -312,6 +312,25 @@ const getSessionMetadata = (entry: SessionMessages) => {
   };
 };
 
+// Langfuse v4 queries observations directly, so trace-level attributes used for
+// filtering/aggregation (user, session, name, tags, version) must be present on
+// every span, not only on the root span.
+const getPropagatedTraceAttributes = (
+  sessionId: string,
+  entry: SessionMessages,
+): Record<string, unknown> => ({
+  [LangfuseOtelSpanAttributes.TRACE_USER_ID]: userId,
+  [LangfuseOtelSpanAttributes.TRACE_SESSION_ID]: sessionId,
+  [LangfuseOtelSpanAttributes.TRACE_NAME]:
+    entry.session.title || entry.session.slug,
+  [LangfuseOtelSpanAttributes.VERSION]: entry.session.version,
+  [LangfuseOtelSpanAttributes.TRACE_TAGS]: serializeValue(
+    [entry.session.agent, userId, projectId].filter(
+      (tag): tag is string => Boolean(tag),
+    ),
+  ),
+});
+
 const getMessageMetadata = (
   entry: SessionMessages,
   message: SessionMessage,
@@ -407,8 +426,9 @@ const createLangfuseSession = async (
           kind: 1,
           startTimeUnixNano: toUnixNano(message.info.time.created),
           endTimeUnixNano: toUnixNano(message.info.time.completed),
-          attributes: toOtelAttributes(
-            createObservationAttributes("generation", {
+          attributes: toOtelAttributes({
+            ...getPropagatedTraceAttributes(sessionId, entry),
+            ...createObservationAttributes("generation", {
               model: message.info.modelID,
               modelParameters: {
                 provider: message.info.providerID,
@@ -453,7 +473,7 @@ const createLangfuseSession = async (
                 ? JSON.stringify(message.info.error)
                 : message.info.finish,
             }),
-          ),
+          }),
           status: message.info.error ? { code: 2 } : {},
         });
 
@@ -474,8 +494,9 @@ const createLangfuseSession = async (
               ? toUnixNano(state.time.start)
               : undefined,
             endTimeUnixNano: toUnixNano(toolEndTime),
-            attributes: toOtelAttributes(
-              createObservationAttributes("span", {
+            attributes: toOtelAttributes({
+              ...getPropagatedTraceAttributes(sessionId, entry),
+              ...createObservationAttributes("span", {
                 input: "input" in state ? state.input : undefined,
                 output:
                   state.status === "completed"
@@ -499,7 +520,7 @@ const createLangfuseSession = async (
                 level: state.status === "error" ? "ERROR" : "DEFAULT",
                 statusMessage: state.status,
               }),
-            ),
+            }),
             status: state.status === "error" ? { code: 2 } : {},
           });
         }

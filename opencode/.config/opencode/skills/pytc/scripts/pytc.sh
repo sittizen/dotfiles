@@ -132,7 +132,7 @@ Session / pane:
   close <session>                                      close owned pane
 
 Host Herdr context:
-  preflight <action> [--path P] [--pytc-dir D] [-E env] [-N tenancy] [-R]
+  preflight <action> [--path P] [--pytc-dir D] [-E env] [-N tenancy] [-R] [-U|-B|-D]
   container-name [--path P]
   env-check <session> [tool ...]                       default tools: vault docker
 
@@ -553,7 +553,7 @@ cmd_preflight() {
   local ACTION="${1:-}"; shift || true
   [[ -n "$ACTION" ]] || die "preflight <action> [...]"
   local OPT_PATH="${PYTC_PROJECT_PATH:-}" OPT_PYTC_DIR="${PYTC_DIR:-$HOME/workspace/pytc}" \
-        PJ_NAME="" PJ_VERSION="" PJ_BRANCH="" REPLAY_FLAG=""
+        PJ_NAME="" PJ_VERSION="" PJ_BRANCH="" REPLAY_FLAG="" DEVSTACK_MODE=""
 
   # host Herdr caller context: hard guard
   [[ "${HERDR_ENV:-}" == "1" ]] \
@@ -572,11 +572,23 @@ cmd_preflight() {
       --pytc-dir) OPT_PYTC_DIR="$2"; shift 2 ;;
       -E|-N) shift 2 ;;
       -R) REPLAY_FLAG="yes"; shift ;;
+      -U)
+        [[ -z "$DEVSTACK_MODE" ]] || die "-U, -B and -D are mutually exclusive"
+        DEVSTACK_MODE="foreground"; shift ;;
+      -B)
+        [[ -z "$DEVSTACK_MODE" ]] || die "-U, -B and -D are mutually exclusive"
+        DEVSTACK_MODE="background"; shift ;;
+      -D)
+        [[ -z "$DEVSTACK_MODE" ]] || die "-U, -B and -D are mutually exclusive"
+        DEVSTACK_MODE="down"; shift ;;
       *) die "preflight: unknown argument: $1" ;;
     esac
   done
 
   local project_actions=" shell run publish deploy devstack "
+  if [[ "$ACTION" != "devstack" && -n "$DEVSTACK_MODE" ]]; then
+    die "-U, -B and -D can only be used with devstack"
+  fi
   if [[ "$project_actions" == *" $ACTION "* ]]; then
     [[ -n "$OPT_PATH" ]] || die "--path is required for action $ACTION"
     [[ -d "$OPT_PATH" ]] || die "path is not a directory: $OPT_PATH"
@@ -630,7 +642,8 @@ cmd_preflight() {
       ;;
     devstack)
       project_info; check_docker_daemon; check_vault; check_opencode_pytc
-      [[ -f "$OPT_PATH/Dockerfile" ]] || die "Dockerfile not found at $OPT_PATH/Dockerfile"
+      [[ "$DEVSTACK_MODE" == "down" || -f "$OPT_PATH/Dockerfile" ]] \
+        || die "Dockerfile not found at $OPT_PATH/Dockerfile"
       [[ -f "$OPT_PATH/compose.yaml" ]] || die "compose.yaml not found at $OPT_PATH/compose.yaml"
       ;;
     upgrade|pubself)

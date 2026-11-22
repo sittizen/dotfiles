@@ -39,10 +39,11 @@ dispatch a sub-agent to check current decision tree for inconsistencies, if any 
 
 # during the session
 
-## challenge against the glossary
-When the user uses a term that conflicts with the existing language in docs/projectBrief.md, call it out immediately.
-## Update docs/projectBrief.md##Domain Glossary
-When a new term is resolved in a settled decision, update docs/projectBrief.md##Domain Glossary right there.
+## Challenge against the glossary
+When I use a domain term that conflicts with the existing language in docs/projectBrief.md, call it out **immediately**.
+## Keep docs/projectBrief.md Domain Glossary updated
+When a new term is resolved in a settled decision, update docs/projectBrief.md Domain Glossary **right there**.
+No implementation details ends in the Domain Glossary.
 
 # closing condition
 
