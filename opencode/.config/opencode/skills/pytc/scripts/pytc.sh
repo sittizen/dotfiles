@@ -15,7 +15,9 @@ set -euo pipefail
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/pytc-skill"
 WAIT_SLICE_MS=10000
-READ_LINES=400
+# Ask for more than any terminal keeps in scrollback: herdr caps the result, so
+# a large value guarantees the full available buffer is searched and read.
+READ_LINES=2000
 
 die() { printf 'pytc: %s\n' "$*" >&2; exit 1; }
 
@@ -406,18 +408,39 @@ cmd_reset() {
 }
 
 cmd_read() {
-  local s="$1" cid="${2:-}" pane text
+  local s="$1" cid="${2:-}" pane text b e
   pane=$(require_state "$s" pane)
+  text=$(pane_read_text "$pane")
   if [[ -z "$cid" ]]; then
-    pane_read_text "$pane"
-  else
-    pane_read_text "$pane" "$READ_LINES" | awk -v b="__PYTC_BEGIN_${cid}__" -v e="^__PYTC_DONE_${cid}_RC_[0-9]+__$" '
+    printf '%s\n' "$text"
+    return 0
+  fi
+  b="__PYTC_BEGIN_${cid}__"
+  e="^__PYTC_DONE_${cid}_RC_[0-9]+__$"
+  # Exact line match only: the shell echoes the submission (prompt + the literal
+  # envelope text), which must not be mistaken for the real marker.
+  if printf '%s\n' "$text" | grep -Fxq "$b"; then
+    printf '%s\n' "$text" | awk -v b="$b" -v e="$e" '
       { sub(/\r$/, "") }
       $0 == b { f = 1; next }
       $0 ~ e { f = 0 }
       f { print }
     '
+    return 0
   fi
+  # The command outran the scrollback: the BEGIN marker is gone. Never return
+  # empty evidence just because the head was lost; report the truncation and
+  # show the available tail (where failure summaries live).
+  if ! printf '%s\n' "$text" | grep -Eq "$e"; then
+    printf 'pytc: no evidence for %s (neither BEGIN nor DONE marker in the pane buffer); output may have exceeded scrollback\n' "$cid"
+    return 0
+  fi
+  printf 'pytc: output truncated (BEGIN marker for %s no longer in scrollback); showing available tail\n' "$cid"
+  printf '%s\n' "$text" | awk -v e="$e" '
+    { sub(/\r$/, "") }
+    $0 ~ e { exit }
+    { print }
+  '
 }
 
 cmd_send() {

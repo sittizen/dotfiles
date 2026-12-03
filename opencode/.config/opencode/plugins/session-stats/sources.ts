@@ -38,13 +38,52 @@ type PytcConfigFile = {
   };
 };
 
-const resolveUserId = (): string | undefined => {
+const parsePytcConfig = (raw: string): PytcConfigFile | undefined => {
   try {
-    const cfg = JSON.parse(readFileSync(pytcConfigPath(), "utf-8")) as PytcConfigFile;
-    if (typeof cfg.user === "string" && cfg.user.length > 0) return cfg.user;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as PytcConfigFile) : undefined;
   } catch {
-    // fall through
+    return undefined;
   }
+};
+
+const getPytcConfigFromVault = (): PytcConfigFile | undefined => {
+  if (!process.env.VAULT_TOKEN) return undefined;
+  try {
+    const userName = execSync("id -un", { encoding: "utf-8" }).trim();
+    const vaultPath = JSON.stringify(`kv/loc/${userName}/conf_pytc`);
+    const raw = execSync(`vault read -format json ${vaultPath}`, {
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
+      env: { ...process.env },
+    });
+    const data = JSON.parse(raw)?.data;
+    return data && typeof data === "object" ? (data as PytcConfigFile) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const loadPytcConfig = (): PytcConfigFile | undefined => {
+  const envConfig = process.env.PYTC_CONFIG_JSON
+    ? parsePytcConfig(process.env.PYTC_CONFIG_JSON)
+    : undefined;
+  if (envConfig) return envConfig;
+
+  const vaultConfig = getPytcConfigFromVault();
+  if (vaultConfig) return vaultConfig;
+
+  try {
+    return parsePytcConfig(readFileSync(pytcConfigPath(), "utf-8"));
+  } catch {
+    return undefined;
+  }
+};
+
+const resolveUserId = (config = loadPytcConfig()): string | undefined => {
+  if (config && typeof config.user === "string" && config.user.length > 0)
+    return config.user;
   const envUser = process.env.PYTC_USER;
   if (typeof envUser === "string" && envUser.length > 0) return envUser;
   try {
@@ -56,21 +95,15 @@ const resolveUserId = (): string | undefined => {
 
 /**
  * Load Langfuse credentials exactly like the PyTC telemetry producer does:
- * `~/.config/pytc/config.json` first, then `PYTC_LANGFUSE_*` environment
- * variables. Missing credentials are fatal — Langfuse is required.
+ * `PYTC_CONFIG_JSON`, then Vault, then `~/.config/pytc/config.json`, then
+ * `PYTC_LANGFUSE_*` environment variables. Missing credentials are fatal —
+ * Langfuse is required.
  */
 export const loadPytcLangfuseConfig = (): LangfuseConfig => {
-  let publicKey: string | undefined;
-  let secretKey: string | undefined;
-  let baseUrl: string | undefined;
-  try {
-    const cfg = JSON.parse(readFileSync(pytcConfigPath(), "utf-8")) as PytcConfigFile;
-    publicKey = cfg.langfuse?.public_key;
-    secretKey = cfg.langfuse?.secret_key;
-    baseUrl = cfg.langfuse?.base_url;
-  } catch {
-    // fall through to environment
-  }
+  const config = loadPytcConfig();
+  let publicKey = config?.langfuse?.public_key;
+  let secretKey = config?.langfuse?.secret_key;
+  let baseUrl = config?.langfuse?.base_url;
   publicKey = publicKey ?? process.env.PYTC_LANGFUSE_PUBLIC_KEY;
   secretKey = secretKey ?? process.env.PYTC_LANGFUSE_SECRET_KEY;
   baseUrl = baseUrl ?? process.env.PYTC_LANGFUSE_BASE_URL;
@@ -80,7 +113,7 @@ export const loadPytcLangfuseConfig = (): LangfuseConfig => {
       "Langfuse is not configured: set langfuse keys in ~/.config/pytc/config.json or PYTC_LANGFUSE_PUBLIC_KEY/PYTC_LANGFUSE_SECRET_KEY/PYTC_LANGFUSE_BASE_URL.",
     );
   }
-  return { publicKey, secretKey, baseUrl, userId: resolveUserId() };
+  return { publicKey, secretKey, baseUrl, userId: resolveUserId(config) };
 };
 
 // ---------------------------------------------------------------------------

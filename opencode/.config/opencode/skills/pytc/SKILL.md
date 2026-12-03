@@ -138,8 +138,9 @@ ID, and reports:
 
 When interpreting output as evidence, use `pytc.sh read <session>
 <command-id>` (output strictly between that command's BEGIN/DONE markers).
-If the beginning scrolled out of the buffer, do not fill the gap with older
-output.
+If the beginning scrolled out of the buffer, the helper prints a truncation
+notice and the available tail instead of returning empty; do not fill the gap
+with older output.
 
 ## Interactive actions
 

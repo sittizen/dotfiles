@@ -60,6 +60,17 @@ type SessionMessages = {
   messages: SessionMessage[];
 };
 
+type PytcConfig = {
+  team?: string;
+  user?: string;
+  text?: boolean;
+  langfuse?: {
+    secret_key?: string;
+    public_key?: string;
+    base_url?: string;
+  };
+};
+
 const getpytcConfigPath = () =>
   join(
     process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"),
@@ -67,13 +78,52 @@ const getpytcConfigPath = () =>
     "config.json",
   );
 
-const getUserId = (): string => {
+const parsePytcConfig = (raw: string): PytcConfig | undefined => {
   try {
-    const cfg = JSON.parse(readFileSync(getpytcConfigPath(), "utf-8"));
-    if (typeof cfg.user === "string" && cfg.user.length > 0) return cfg.user;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as PytcConfig) : undefined;
   } catch {
-    // ignore — fall through to environment or whoami
+    return undefined;
   }
+};
+
+const getPytcConfigFromVault = (): PytcConfig | undefined => {
+  if (!process.env.VAULT_TOKEN) return undefined;
+  try {
+    const userName = execSync("id -un", { encoding: "utf-8" }).trim();
+    const vaultPath = JSON.stringify(`kv/loc/${userName}/conf_pytc`);
+    const raw = execSync(`vault read -format json ${vaultPath}`, {
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
+      env: { ...process.env },
+    });
+    const data = JSON.parse(raw)?.data;
+    return data && typeof data === "object" ? (data as PytcConfig) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const loadPytcConfig = (): PytcConfig | undefined => {
+  const envConfig = process.env.PYTC_CONFIG_JSON
+    ? parsePytcConfig(process.env.PYTC_CONFIG_JSON)
+    : undefined;
+  if (envConfig) return envConfig;
+
+  const vaultConfig = getPytcConfigFromVault();
+  if (vaultConfig) return vaultConfig;
+
+  try {
+    return parsePytcConfig(readFileSync(getpytcConfigPath(), "utf-8"));
+  } catch {
+    return undefined;
+  }
+};
+
+const getUserId = (config = loadPytcConfig()): string => {
+  if (config && typeof config.user === "string" && config.user.length > 0)
+    return config.user;
   const envUser = process.env.PYTC_USER;
   if (typeof envUser === "string" && envUser.length > 0) return envUser;
   try {
@@ -550,27 +600,10 @@ const createLangfuseSession = async (
 };
 
 export const PytcSessionLog: Plugin = async ({ client }) => {
-  // load valid config from file or environment variables
-  let config:
-    | {
-        team?: string;
-        user?: string;
-        text?: boolean;
-        langfuse?: {
-          secret_key?: string;
-          public_key?: string;
-          base_url?: string;
-        };
-      }
-    | undefined;
-  try {
-    config = JSON.parse(readFileSync(getpytcConfigPath(), "utf-8"));
-  } catch {
-    config = undefined;
-  }
+  const config = loadPytcConfig();
 
   const textMode = config?.text !== false;
-  userId = getUserId();
+  userId = getUserId(config);
   projectId = getProjectId();
 
   let secretKey: string | undefined;

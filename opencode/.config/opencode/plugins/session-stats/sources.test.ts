@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { chmodSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { GetObservationsV2Request, ObservationsV2Response } from "@langfuse/core";
 import { FatalStatsError } from "./errors";
 import {
@@ -251,21 +254,39 @@ describe("stableId", () => {
 });
 
 describe("loadPytcLangfuseConfig", () => {
-  test("fails fatally when nothing is configured", () => {
-    const originals = {
+  const CONFIG_ENV_KEYS = [
+    "PYTC_CONFIG_JSON",
+    "PYTC_LANGFUSE_PUBLIC_KEY",
+    "PYTC_LANGFUSE_SECRET_KEY",
+    "PYTC_LANGFUSE_BASE_URL",
+    "PYTC_USER",
+    "VAULT_TOKEN",
+  ] as const;
+
+  const snapshotEnv = () => {
+    const snapshot: Record<string, string | undefined> = {
       XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
-      PYTC_LANGFUSE_PUBLIC_KEY: process.env.PYTC_LANGFUSE_PUBLIC_KEY,
-      PYTC_LANGFUSE_SECRET_KEY: process.env.PYTC_LANGFUSE_SECRET_KEY,
-      PYTC_LANGFUSE_BASE_URL: process.env.PYTC_LANGFUSE_BASE_URL,
-      PYTC_USER: process.env.PYTC_USER,
+      PATH: process.env.PATH,
     };
-    // Point the config lookup at a guaranteed-empty directory so the host's
-    // real ~/.config/pytc/config.json cannot leak in.
+    for (const key of CONFIG_ENV_KEYS) snapshot[key] = process.env[key];
+    return snapshot;
+  };
+
+  const restoreEnv = (snapshot: Record<string, string | undefined>) => {
+    for (const [key, value] of Object.entries(snapshot)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
+
+  const clearConfigEnv = () => {
+    for (const key of CONFIG_ENV_KEYS) delete process.env[key];
     process.env.XDG_CONFIG_HOME = "/tmp/pytc-session-stats-test-empty";
-    delete process.env.PYTC_LANGFUSE_PUBLIC_KEY;
-    delete process.env.PYTC_LANGFUSE_SECRET_KEY;
-    delete process.env.PYTC_LANGFUSE_BASE_URL;
-    delete process.env.PYTC_USER;
+  };
+
+  test("fails fatally when nothing is configured", () => {
+    const originals = snapshotEnv();
+    clearConfigEnv();
     try {
       loadPytcLangfuseConfig();
       throw new Error("expected FatalStatsError");
@@ -273,12 +294,58 @@ describe("loadPytcLangfuseConfig", () => {
       expect(error).toBeInstanceOf(FatalStatsError);
       expect((error as FatalStatsError).stage).toBe("langfuse");
     } finally {
-      if (originals.XDG_CONFIG_HOME === undefined) delete process.env.XDG_CONFIG_HOME;
-      else process.env.XDG_CONFIG_HOME = originals.XDG_CONFIG_HOME;
-      for (const [key, value] of Object.entries(originals)) {
-        if (key === "XDG_CONFIG_HOME" || value === undefined) continue;
-        process.env[key] = value;
-      }
+      restoreEnv(originals);
+    }
+  });
+
+  test("reads PyTC config from Vault before the local file", () => {
+    const originals = snapshotEnv();
+    const work = mkdtempSync(join(tmpdir(), "pytc-sources-vault-"));
+    const bin = join(work, "bin");
+    mkdirSync(bin);
+    const vault = join(bin, "vault");
+    const payload = JSON.stringify({
+      data: {
+        user: "vault-user",
+        langfuse: {
+          public_key: "pk-vault",
+          secret_key: "sk-vault",
+          base_url: "http://vault.test",
+        },
+      },
+    });
+    writeFileSync(
+      vault,
+      ["#!/usr/bin/env bash", `printf '%s\\n' '${payload}'`, ""].join("\n"),
+    );
+    chmodSync(vault, 0o755);
+    try {
+      clearConfigEnv();
+      process.env.PATH = `${bin}:${process.env.PATH}`;
+      process.env.VAULT_TOKEN = "test-token";
+      const config = loadPytcLangfuseConfig();
+      expect(config.publicKey).toBe("pk-vault");
+      expect(config.secretKey).toBe("sk-vault");
+      expect(config.baseUrl).toBe("http://vault.test");
+      expect(config.userId).toBe("vault-user");
+    } finally {
+      restoreEnv(originals);
+    }
+  });
+
+  test("resolved PYTC_CONFIG_JSON wins over Vault and the local file", () => {
+    const originals = snapshotEnv();
+    try {
+      clearConfigEnv();
+      process.env.PYTC_CONFIG_JSON = JSON.stringify({
+        user: "env-user",
+        langfuse: { public_key: "pk-env", secret_key: "sk-env", base_url: "http://env.test" },
+      });
+      const config = loadPytcLangfuseConfig();
+      expect(config.publicKey).toBe("pk-env");
+      expect(config.userId).toBe("env-user");
+    } finally {
+      restoreEnv(originals);
     }
   });
 });

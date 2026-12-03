@@ -30,14 +30,17 @@ corresponds to a BDD scenario.
 
   | Spec rule ID | BDD feature/scenario | Test file + test name | Code surface | Status |
 
-- Propose a slice order: smallest vertical increments, dependency-ordered,
+- Propose a slice order: small but non trivial vertical increments, dependency-ordered,
   each independently testable and mergeable.
-- Checkpoint: present the matrix, the slice order, and the open questions.
-  Wait for my approval.
+- Checkpoint: present the matrix, the slice order, and eventual open questions.
+  Wait for approval.
 
 # Then: per-slice TDD loop
 
-Loop throuhg unimplemented slices, dispatching a subagent for each with detailed implementation instructions, wait for it to report:
+Loop through unimplemented slices, dispatching a subagent for each numbered round phase
+with detailed implementation instructions, wait for it to report and double check the results.
+
+## Loop Round
 
 1. RED
    - Write the smallest failing test(s) that encode the scenario at
@@ -53,18 +56,22 @@ Loop throuhg unimplemented slices, dispatching a subagent for each with detailed
      abstraction, no unrelated refactors.
    - Re-run the targeted tests. If a test passes for the wrong reason, tighten
      it and return to RED.
+   - Report: implemented features, significative choices taken.
 
 3. REFACTOR
-   - Improve structure while keeping the slice's tests green.
+   - Look for improvement options while keeping the slice's tests green.
    - Re-run the slice tests after each meaningful edit.
+   - Report: eventual improvements made.
 
 4. REGRESSION
    - Run the broader suite for the touched area.
    - Run the repository's format, lint and typecheck commands.
-   - Fix regressions you caused; report any pre-existing failure separately.
+   - Fix eventual regressions current changes caused.
+   - Report: eventual regressions and actions taken.
 
 5. CHECKPOINT
    - Update the traceability matrix status for this slice.
+   - Commit.
    - Report: scenarios now green, tests added or changed, commands run,
      remaining risks.
 
@@ -77,16 +84,15 @@ Loop throuhg unimplemented slices, dispatching a subagent for each with detailed
     - Regressions: <none | list>
     - Blockers or questions: <none | list>
 
-
 ## Stop conditions (halt and ask)
 
-- Spec/BDD conflict, missing rule, or contradictory scenario.
-- A required external dependency, credential, or schema fact is not
+- If spec/BDD conflict, missing rule, or contradictory scenario.
+- If a required external dependency, credential, or schema fact is not
   discoverable.
-- A test can only pass by weakening an existing assertion or changing an input
-  document.
-- The next step needs a design decision with more than one reasonable answer.
-- Full-suite failures unrelated to your change exceed a small, clearly
+- If a test can only pass by weakening an existing assertion or changing
+  an input document.
+- If next step needs a design decision with more than one reasonable answer.
+- If full-suite failures unrelated to your change exceed a small, clearly
   explained set.
 
 # during the session
@@ -99,10 +105,12 @@ Name test files after Gherkin titles : test_<NN>_<desc>.py
 
 ## challenge against design specs
 Check every new implementation against docs/systemPatterns.md; when
-a new desing emerges document it right there, if the new implementation
-goes against an established pattern adapt it, or halt and ask if doing so
+a new design emerge document it right there, adapt any new implementation
+that goes against an established pattern, or halt and ask if doing so
 is too disruptive.
-
+A design is a broad implementation decision followed in every part of
+the code, do not document specific feature choices an agent would later
+infer easily but looking at the code itself.
 
 # Definition of done
 
