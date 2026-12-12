@@ -8,6 +8,7 @@ permission:
   bash:
     "*": deny
     "in_container": allow
+    "find": allow
     "ls *": allow
     "rg *": allow
     "cat *": allow

@@ -1,22 +1,26 @@
 ---
-description: "Read-only Docker Swarm deployment queries against the internal Portainer server for the stg and prd environments."
+name: portainer
+# No `description` on purpose: the skill is not advertised in the base
+# session context. It is loaded on demand by the `pytc` skill (deploy /
+# production debugging) via the skill tool, by exact name.
+metadata:
+  opencode/autoinvoke: false
 ---
 
 # Portainer state queries
 
-Answer this read-only question about Docker Swarm deployments managed by the
-internal Portainer server:
-
-$ARGUMENTS
+Answer read-only questions about Docker Swarm deployments (stacks, services,
+logs, stats) managed by the internal Portainer server, for the `stg` and `prd`
+environments.
 
 The human consumes your explanation; the helper is a deterministic,
 machine-readable CLI you drive on their behalf.
 
-Helper: `~/.config/opencode/commands/portainer/scripts/portainer.sh` (installed
-alongside this command).
+Helper: `scripts/portainer.sh` inside this skill directory
+(`~/.config/opencode/skills/portainer/scripts/portainer.sh` when installed).
 
 ```text
-human -> you (OpenCode agent) -> /portainer command -> portainer.sh -> Portainer API
+human -> you (OpenCode agent) -> portainer skill -> portainer.sh -> Portainer API
 ```
 
 ## Hard rules
@@ -41,7 +45,7 @@ human -> you (OpenCode agent) -> /portainer command -> portainer.sh -> Portainer
 ## Invocation
 
 ```sh
-PORT=$HOME/.config/opencode/commands/portainer/scripts/portainer.sh
+PORT=$HOME/.config/opencode/skills/portainer/scripts/portainer.sh
 
 # 1. which stacks belong to this project in the environment
 "$PORT" --env stg --query stacks

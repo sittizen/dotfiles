@@ -1,7 +1,8 @@
 ---
 name: pytc
 description: "Operate PyTC project actions from the docker host through Herdr.
-  Use for PyTC project checks, toolchain shells, local integration testing, publishing."
+  Use for PyTC project checks, toolchain shells, local integration testing, publishing,
+  deploy and production debugging (stg/prd stacks, services, logs, stats)."
 ---
 
 # PyTC toolchain operation
@@ -50,6 +51,15 @@ Helper: `scripts/pytc.sh` inside this skill directory
 | `shell` | Owned Herdr pane in project root | Static checks, unit tests. |`./run.sh --action shell`; full READY/HOST_RETURN lifecycle (below) |
 | `run` | Plain shell (no pane) | `./run.sh --action run "<command>"` [-T <opencode>,<debugger> ports] | A fast single check is needed. |
 | `devstack` | Plain shell (no pane) | A complete stack for functional / integration testing | `./run.sh --action devstack -E [environment] -N [tenancy]` ups in background by default; `-D` downs; readiness = service health. If environment and tenancy are not specified in the prompt always ask the user. |
+
+## Deployed environments (Portainer)
+
+When the session is about deployments or debugging a deployed project in
+`stg` / `prd` (stack/service state, logs, stats), load the `portainer` skill
+with the skill tool (exact name `portainer`) and follow it. It is not
+advertised in the available skills list on purpose; load it only for this
+purpose. It runs on the host from the project root, needs no Herdr pane and no
+container, and is read-only.
 
 ## Preflight
 
