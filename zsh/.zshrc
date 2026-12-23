@@ -254,3 +254,5 @@ eval "$(zoxide init zsh)"
 [ -f ~/.herdr_completion ] && source ~/.herdr_completion 2>/dev/null
 
 export PATH="/home/simone.cittadini@gruppomol.lcl/.local/bin:$PATH"
+export PATH="$HOME/.blood/bin:$PATH"
+export BLOOD_CPU=generic

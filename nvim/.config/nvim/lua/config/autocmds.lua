@@ -5,3 +5,14 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 		vim.highlight.on_yank({ timeout = 300 })
 	end,
 })
+
+vim.filetype.add({
+	extension = { blood = "blood" },
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "blood",
+	callback = function()
+		vim.bo.commentstring = "// %s"
+	end,
+})

@@ -5,8 +5,24 @@ return {
 		lazy = false,
 		build = ":TSUpdate",
 		config = function()
+			local blood_parser = {
+				install_info = {
+					url = "https://github.com/anomalyco/tree-sitter-blood",
+					queries = "queries",
+				},
+			}
+			local parsers = require("nvim-treesitter.parsers")
+			parsers.blood = blood_parser
+			vim.api.nvim_create_autocmd("User", {
+				pattern = "TSUpdate",
+				callback = function()
+					require("nvim-treesitter.parsers").blood = blood_parser
+				end,
+			})
+
 			require("nvim-treesitter").setup({})
 			require("nvim-treesitter").install({
+				"blood",
 				"lua",
 				"vim",
 				"vimdoc",
