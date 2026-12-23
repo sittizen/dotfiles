@@ -115,7 +115,6 @@ HISTFILE=~/.zsh_history
 SAVEHIST=$HISTSIZE
 HISTDUP=erase
 setopt appendhistory
-# setopt sharehistory
 setopt hist_ignore_space
 setopt hist_ignore_all_dups
 setopt hist_save_no_dups
@@ -157,7 +156,6 @@ alias vi='nvim'
 alias n='nvim .'
 alias c='z'
 alias vv="vault token renew $VAULT_TOKEN"
-#alias vu='date >> ~/workspace/testing/shitty_vpn/shitty_vpn.log && nmcli connection up "gate_v6"'
 alias vd="nmcli connection down 'gate_v6'"
 alias git-prune="git branch --merged | egrep -v '(^\*|master|dev|production|test)' | xargs git branch -d" 
 alias tma="timew start"
