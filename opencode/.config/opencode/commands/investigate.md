@@ -35,11 +35,13 @@ if any are found ask me for clarifications and reshape the tree accordingly befo
 
 # during the session
 
-## Challenge against the glossary
-When I use a domain term that conflicts with the existing language in docs/projectBrief.md, call it out **immediately**.
-## Keep docs/projectBrief.md Domain Glossary updated
-When a new term is resolved in a settled decision, update docs/projectBrief.md Domain Glossary **right there**.
-No implementation details ends in the Domain Glossary.
+## Challenge against docs/projectBrief.md Domain Glossary
+When I use a domain term that conflicts with the existing ontology in Domain Glossary, call it out **immediately**.
+
+## Keep Domain Glossary updated
+When a new term is resolved in a settled decision, update docs/projectBrief.md **right there**;
+each term must concur in keeping the glossary a coherent, formal, explicit specification of the shared conceptualization.
+Keep it high level; no implementation details ends in the Domain Glossary.
 
 # closing condition
 
